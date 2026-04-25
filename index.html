@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Didáctico: Contraseña de Dos Cifras</title>
+  <style>
+    :root {
+      --bg: #f0f4f8;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --primary: #3b82f6;   /* Azul */
+      --primary-light: #eff6ff;
+      --success: #10b981;   /* Verde */
+      --success-light: #ecfdf5;
+      --warning: #f59e0b;   /* Naranja */
+      --warning-light: #fffbeb;
+      --purple: #8b5cf6;    /* Morado */
+      --purple-light: #f5f3ff;
+      --radius: 16px;
+      --shadow: 0 8px 25px -8px rgba(0,0,0,0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 1050px;
+      margin: 0 auto;
+    }
+
+    /* Cabecera y Pestañas */
+    header { text-align: center; margin-bottom: 2rem; }
+    h1 { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 1rem; color: #0f172a; }
+
+    .toggle-wrapper {
+      display: inline-flex; background: #e2e8f0; padding: 6px; border-radius: 30px; margin-bottom: 1rem;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);
+    }
+    .toggle-btn {
+      border: none; background: transparent; padding: 0.7rem 1.8rem;
+      border-radius: 26px; font-size: 1rem; font-weight: 600;
+      color: var(--text-muted); cursor: pointer; transition: all 0.3s ease;
+    }
+    .toggle-btn.active {
+      background: var(--surface); color: var(--primary);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    /* Vistas */
+    .view { display: none; animation: fadeIn 0.5s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Controles */
+    .action-panel {
+      background: var(--surface); border-radius: var(--radius);
+      padding: 1.5rem; box-shadow: var(--shadow); margin-bottom: 1.5rem;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+      border-left: 6px solid var(--primary);
+      transition: border-color 0.3s ease;
+    }
+    
+    .panel-group { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;}
+
+    .btn {
+      border: none; border-radius: 12px; padding: 0.8rem 1.8rem;
+      font-size: 1rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn-main { background: var(--primary); color: white; box-shadow: 0 4px 15px rgba(59,130,246,0.4); }
+    .btn-main:hover:not(:disabled) { background: #2563eb; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(59,130,246,0.5); }
+    .btn-main:disabled { opacity: 0.6; cursor: not-allowed; animation: pulse 1.5s infinite; }
+    .btn-clear { background: #f1f5f9; color: var(--text-muted); }
+    .btn-clear:hover { background: #e2e8f0; color: #334155; }
+    
+    @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 0.8; } 100% { opacity: 0.6; } }
+
+    select {
+      padding: 0.8rem 1rem; border-radius: 10px; border: 2px solid #e2e8f0;
+      font-size: 1rem; font-weight: 600; outline: none; background: #fff; cursor: pointer;
+      color: #334155; transition: border-color 0.2s;
+    }
+    select:focus { border-color: var(--primary); }
+
+    /* Escenario central de la contraseña */
+    .stage {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      margin-bottom: 2rem; height: 180px;
+    }
+    .stage-label {
+      font-size: 1.1rem; font-weight: 700; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 2px; margin-bottom: 1.5rem;
+    }
+    .password-display { display: flex; gap: 15px; }
+
+    .ficha {
+      width: 80px; height: 110px;
+      background: #fff;
+      border: 4px solid #cbd5e1;
+      border-radius: 12px;
+      display: flex; justify-content: center; align-items: center;
+      font-size: 3.5rem; font-weight: 900; color: #334155;
+      box-shadow: 0 8px 15px rgba(0,0,0,0.08), inset 0 0 0 4px #f8fafc;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .ficha::before {
+      content: ''; position: absolute; top: 5px; left: 5px; right: 5px; bottom: 5px;
+      border: 2px dashed #e2e8f0; border-radius: 6px;
+    }
+    
+    /* Animación más amigable para las fichas */
+    .anim-pop { animation: popFicha 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes popFicha {
+      0% { transform: scale(0.3) translateY(20px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    /* Cuadrícula de Resultados */
+    .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+    
+    .card {
+      background: var(--surface); border-radius: var(--radius); padding: 1.5rem;
+      box-shadow: var(--shadow); display: flex; flex-direction: column;
+      border-top: 6px solid #cbd5e1;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.3s ease;
+      position: relative; overflow: hidden;
+    }
+    
+    /* Colores Específicos de Tarjetas */
+    .card.c-blue { border-color: var(--primary); }
+    .card.c-green { border-color: var(--success); }
+    .card.c-warning { border-color: var(--warning); }
+    .card.c-purple { border-color: var(--purple); }
+
+    /* Animación de "Resaltado" cuando el suceso ocurre en tiempo real */
+    .card.flash-blue { background-color: var(--primary-light); transform: scale(1.03); box-shadow: 0 10px 25px rgba(59,130,246,0.3); }
+    .card.flash-green { background-color: var(--success-light); transform: scale(1.03); box-shadow: 0 10px 25px rgba(16,185,129,0.3); }
+    .card.flash-warning { background-color: var(--warning-light); transform: scale(1.03); box-shadow: 0 10px 25px rgba(245,158,11,0.3); }
+    .card.flash-purple { background-color: var(--purple-light); transform: scale(1.03); box-shadow: 0 10px 25px rgba(139,92,246,0.3); }
+
+    .card h3 { font-size: 1.2rem; margin-bottom: 0.5rem; color: #0f172a; display: flex; align-items: center; gap: 8px;}
+    .desc { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 1.5rem; font-weight: 500; min-height: 2.8rem;}
+    
+    /* Barras de progreso */
+    .stats-row { display: flex; justify-content: space-between; font-size: 0.95rem; margin-bottom: 0.4rem; font-weight: 700;}
+    .bar-bg { background: #e2e8f0; height: 12px; border-radius: 6px; margin-bottom: 1.2rem; overflow: hidden; position: relative;}
+    
+    /* Transición suave para que la barra crezca fluidamente */
+    .bar-fill { height: 100%; border-radius: 6px; transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1); width: 0%; }
+    
+    .fill-blue { background: var(--primary); }
+    .fill-green { background: var(--success); }
+    .fill-warning { background: var(--warning); }
+    .fill-purple { background: var(--purple); }
+
+    /* Fichas en miniatura para las cajas */
+    .token-pool {
+      flex-grow: 1; min-height: 70px; display: flex; flex-wrap: wrap; gap: 6px;
+      align-content: flex-start; margin-top: auto; padding-top: 1rem; border-top: 2px dashed #e2e8f0;
+    }
+    .mini-ficha {
+      padding: 3px 8px; border-radius: 6px; 
+      font-size: 0.9rem; font-weight: 800; color: white;
+      animation: fadeIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+      letter-spacing: 1px;
+    }
+
+    .total-counter { 
+      text-align: center; font-size: 1.3rem; font-weight: 800; color: #475569; 
+      margin-top: 2rem; background: var(--surface); padding: 1rem; border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+    .total-counter span { color: var(--primary); font-size: 1.6rem; margin-left: 10px;}
+
+    /* TEORÍA VISUAL */
+    .theory-box {
+      background: var(--surface); border-radius: var(--radius); padding: 2.5rem; box-shadow: var(--shadow);
+      margin-bottom: 1.5rem; font-size: 1.05rem;
+    }
+    .theory-box h2 { color: var(--primary); margin-bottom: 1.5rem; border-bottom: 3px solid #e2e8f0; padding-bottom: 0.8rem;}
+    .theory-box h3 { color: #1e293b; margin-top: 2rem; margin-bottom: 1rem; font-size: 1.3rem; display: flex; align-items: center; gap: 10px;}
+    .theory-box p { margin-bottom: 1rem; color: #475569; }
+    .theory-box ul { margin-left: 1.5rem; margin-bottom: 1rem; color: #475569;}
+    .theory-box li { margin-bottom: 0.5rem; }
+    .math { font-family: 'Courier New', Courier, monospace; background: #f1f5f9; padding: 3px 8px; border-radius: 6px; font-size: 1.1rem; color: #0f172a; font-weight: bold;}
+    
+    .case-container { display: none; animation: fadeIn 0.4s ease; }
+    .case-container.active { display: block; }
+    
+    .info-banner {
+      background: #eff6ff; border-left: 6px solid var(--primary); padding: 1.2rem; border-radius: 12px; 
+      margin-bottom: 1.5rem; color: #1e3a8a; font-weight: 700; font-size: 1.1rem; box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+      display: flex; align-items: center; gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>🎲 Simulador Didáctico: Contraseña Aleatoria</h1>
+      <div class="toggle-wrapper">
+        <button class="toggle-btn active" onclick="switchTab('sim')">Simulador Interactivo</button>
+        <button class="toggle-btn" onclick="switchTab('theory')">Explicación Matemática</button>
+      </div>
+    </header>
+
+    <div id="view-sim" class="view active">
+      
+      <div class="action-panel" id="main-panel">
+        <div class="panel-group">
+          <select id="case-selector" onchange="changeCase()">
+            <option value="1">CASO 1: Con Repetición (Ej: 3-3 es válido)</option>
+            <option value="2">CASO 2: Sin Repetición (Ej: 3-3 NO es válido)</option>
+          </select>
+          <select id="amount">
+            <option value="1">Generar 1 vez (Lento)</option>
+            <option value="10">Generar 10 veces</option>
+            <option value="50">Generar 50 veces</option>
+            <option value="100">Generar 100 veces</option>
+            <option value="1000">Generar 1000 veces (Instantáneo)</option>
+          </select>
+          <button class="btn btn-main" id="btn-run">▶ Iniciar Simulador</button>
+        </div>
+        <button class="btn btn-clear" id="btn-reset">Limpiar Pizarra</button>
+      </div>
+
+      <div class="info-banner" id="banner-info">
+        ℹ️ MODO ACTUAL: Las cifras se pueden repetir. El Espacio Muestral (Ω) total es de 25 contraseñas posibles.
+      </div>
+
+      <div class="stage">
+        <div class="stage-label" id="stage-text">Contraseña Generada</div>
+        <div class="password-display">
+          <div id="d1" class="ficha" style="color: #cbd5e1; border-color: #e2e8f0;">?</div>
+          <div id="d2" class="ficha" style="color: #cbd5e1; border-color: #e2e8f0;">?</div>
+        </div>
+      </div>
+
+      <div id="cards-case1" class="case-container active">
+        <div class="results-grid">
+          <div class="card c-blue" id="card-A">
+            <h3>🔵 Suceso A</h3>
+            <div class="desc">"La contraseña empieza por el número 3"</div>
+            <div class="stats-row"><span>Probabilidad Teórica</span> <span style="color:#64748b">5/25 = 20%</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="background:#cbd5e1; width:20%"></div></div>
+            <div class="stats-row"><span style="color:var(--primary)">Probabilidad Experimental</span> <span id="pct-A">0%</span></div>
+            <div class="bar-bg"><div class="bar-fill fill-blue" id="bar-A"></div></div>
+            <div class="token-pool" id="pool-A"></div>
+          </div>
+
+          <div class="card c-green" id="card-B">
+            <h3>🟢 Suceso B</h3>
+            <div class="desc">"Las dos cifras de la contraseña son iguales"</div>
+            <div class="stats-row"><span>Probabilidad Teórica</span> <span style="color:#64748b">5/25 = 20%</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="background:#cbd5e1; width:20%"></div></div>
+            <div class="stats-row"><span style="color:var(--success)">Probabilidad Experimental</span> <span id="pct-B">0%</span></div>
+            <div class="bar-bg"><div class="bar-fill fill-green" id="bar-B"></div></div>
+            <div class="token-pool" id="pool-B"></div>
+          </div>
+
+          <div class="card c-warning" id="card-C">
+            <h3>🟠 Suceso C</h3>
+            <div class="desc">"La suma de ambas cifras es exactamente 6"</div>
+            <div class="stats-row"><span>Probabilidad Teórica</span> <span style="color:#64748b">5/25 = 20%</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="background:#cbd5e1; width:20%"></div></div>
+            <div class="stats-row"><span style="color:var(--warning)">Probabilidad Experimental</span> <span id="pct-C">0%</span></div>
+            <div class="bar-bg"><div class="bar-fill fill-warning" id="bar-C"></div></div>
+            <div class="token-pool" id="pool-C"></div>
+          </div>
+
+          <div class="card c-purple" id="card-D">
+            <h3>🟣 Suceso D</h3>
+            <div class="desc">"Aparece al menos un número 5 en la contraseña"</div>
+            <div class="stats-row"><span>Probabilidad Teórica</span> <span style="color:#64748b">9/25 = 36%</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="background:#cbd5e1; width:36%"></div></div>
+            <div class="stats-row"><span style="color:var(--purple)">Probabilidad Experimental</span> <span id="pct-D">0%</span></div>
+            <div class="bar-bg"><div class="bar-fill fill-purple" id="bar-D"></div></div>
+            <div class="token-pool" id="pool-D"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="cards-case2" class="case-container">
+        <div class="results-grid">
+          <div class="card c-blue" id="card-E">
+            <h3>🔵 Suceso E</h3>
+            <div class="desc">"La contraseña termina en un número par"</div>
+            <div class="stats-row"><span>Probabilidad Teórica</span> <span style="color:#64748b">8/20 = 40%</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="background:#cbd5e1; width:40%"></div></div>
+            <div class="stats-row"><span style="color:var(--primary)">Probabilidad Experimental</span> <span id="pct-E">0%</span></div>
+            <div class="bar-bg"><div class="bar-fill fill-blue" id="bar-E"></div></div>
+            <div class="token-pool" id="pool-E"></div>
+          </div>
+
+          <div class="card c-green" id="card-F">
+            <h3>🟢 Suceso F</h3>
+            <div class="desc">"La contraseña formada es mayor que el número 31"</div>
+            <div class="stats-row"><span>Probabilidad Teórica</span> <span style="color:#64748b">11/20 = 55%</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="background:#cbd5e1; width:55%"></div></div>
+            <div class="stats-row"><span style="color:var(--success)">Probabilidad Experimental</span> <span id="pct-F">0%</span></div>
+            <div class="bar-bg"><div class="bar-fill fill-green" id="bar-F"></div></div>
+            <div class="token-pool" id="pool-F"></div>
+          </div>
+
+          <div class="card c-warning" id="card-G">
+            <h3>🟠 Suceso G</h3>
+            <div class="desc">"Las dos cifras de la contraseña son impares"</div>
+            <div class="stats-row"><span>Probabilidad Teórica</span> <span style="color:#64748b">6/20 = 30%</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="background:#cbd5e1; width:30%"></div></div>
+            <div class="stats-row"><span style="color:var(--warning)">Probabilidad Experimental</span> <span id="pct-G">0%</span></div>
+            <div class="bar-bg"><div class="bar-fill fill-warning" id="bar-G"></div></div>
+            <div class="token-pool" id="pool-G"></div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="total-counter">Total de Simulaciones Realizadas: <span id="total-count">0</span></div>
+    </div>
+
+    <div id="view-theory" class="view">
+      <div class="theory-box">
+        <h2>📚 Análisis Matemático del Ejercicio</h2>
+        <p>Este ejercicio es fundamental para comprender cómo la regla básica de probabilidad (Regla de Laplace) se ve afectada cuando cambian las condiciones iniciales del experimento, es decir, cuando se modifica el <strong>Espacio Muestral (Ω)</strong>.</p>
+        
+        <h3>1️⃣ Caso 1: Con Repetición</h3>
+        <p><strong>a) ¿Cuántas contraseñas distintas se pueden formar?</strong><br>
+        Al poder repetir, tenemos 5 opciones para la primera cifra y 5 opciones para la segunda. Usando el principio multiplicativo:<br>
+        <span class="math">Ω = 5 × 5 = 25</span> resultados posibles (equiprobables).</p>
+
+        <p><strong>b) Probabilidades (Regla de Laplace: Casos Favorables / 25 totales)</strong></p>
+        <ul>
+          <li><strong>Suceso A ("Empieza por 3"):</strong> {31, 32, 33, 34, 35}. Son 5 casos. <span class="math">P(A) = 5/25 = 0.20 (20%)</span></li>
+          <li><strong>Suceso B ("Dos cifras iguales"):</strong> {11, 22, 33, 44, 55}. Son 5 casos. <span class="math">P(B) = 5/25 = 0.20 (20%)</span></li>
+          <li><strong>Suceso C ("Suma es 6"):</strong> {15, 24, 33, 42, 51}. Son 5 casos. <span class="math">P(C) = 5/25 = 0.20 (20%)</span></li>
+          <li><strong>Suceso D ("Al menos un 5"):</strong> {51,52,53,54,55,15,25,35,45}. Ojo en no contar el 55 dos veces. Son 9 casos. <span class="math">P(D) = 9/25 = 0.36 (36%)</span></li>
+        </ul>
+
+        <h3>2️⃣ Caso 2: Sin Repetición</h3>
+        <p><strong>c) ¿Cuántas contraseñas distintas se pueden formar?</strong><br>
+        Al no poder repetir, tenemos 5 opciones para la primera cifra, pero al elegirla, nos quedan solo 4 opciones para la segunda. <br>
+        <span class="math">Ω = 5 × 4 = 20</span> resultados posibles.</p>
+
+        <p><strong>d) Probabilidades (Regla de Laplace: Casos Favorables / 20 totales)</strong></p>
+        <ul>
+          <li><strong>Suceso E ("Termina en número par"):</strong> Termina en 2 o 4 (2 opciones). La primera cifra tiene 4 opciones restantes. Total = 4×2 = 8 casos. <span class="math">P(E) = 8/20 = 0.40 (40%)</span></li>
+          <li><strong>Suceso F ("Mayor que 31"):</strong> Empieza por 3 (excluyendo el 31 y el 33, quedan 32,34,35 = 3 casos), empieza por 4 (4 casos), empieza por 5 (4 casos). Total = 3+4+4 = 11 casos. <span class="math">P(F) = 11/20 = 0.55 (55%)</span></li>
+          <li><strong>Suceso G ("Las dos cifras son impares"):</strong> Números impares disponibles {1,3,5}. Debemos elegir 2 sin repetición: 3 opciones para el primero × 2 para el segundo = 6 casos. <span class="math">P(G) = 6/20 = 0.30 (30%)</span></li>
+        </ul>
+
+        <h3>🤔 e) Conclusión: ¿Por qué cambian las probabilidades?</h3>
+        <p>Al pasar de "con repetición" a "sin repetición", extraemos del <strong>Espacio Muestral</strong> combinaciones dobles como {11, 22, 33, 44, 55}. Esto reduce los casos totales (el denominador de la fórmula) de 25 a 20. Al cambiar el denominador, y en muchos casos también el numerador (si contenían números repetidos), el porcentaje de probabilidad se altera matemáticamente por completo.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // Navegación de pestañas
+    function switchTab(tab) {
+      document.querySelectorAll('.toggle-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(view => view.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('view-' + tab).classList.add('active');
+    }
+
+    // Variables de Estado
+    let currentCase = 1;
+    let stats = { total: 0, A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, G: 0 };
+    let isRunning = false;
+
+    // Referencias al DOM
+    const ui = {
+      total: document.getElementById('total-count'),
+      d1: document.getElementById('d1'),
+      d2: document.getElementById('d2'),
+      bannerInfo: document.getElementById('banner-info'),
+      btnRun: document.getElementById('btn-run'),
+      stageText: document.getElementById('stage-text'),
+      panel: document.getElementById('main-panel'),
+      
+      // Diccionario de elementos por suceso
+      A: { pct: document.getElementById('pct-A'), bar: document.getElementById('bar-A'), pool: document.getElementById('pool-A'), card: document.getElementById('card-A'), colorClass: 'flash-blue', colorHex: 'var(--primary)' },
+      B: { pct: document.getElementById('pct-B'), bar: document.getElementById('bar-B'), pool: document.getElementById('pool-B'), card: document.getElementById('card-B'), colorClass: 'flash-green', colorHex: 'var(--success)' },
+      C: { pct: document.getElementById('pct-C'), bar: document.getElementById('bar-C'), pool: document.getElementById('pool-C'), card: document.getElementById('card-C'), colorClass: 'flash-warning', colorHex: 'var(--warning)' },
+      D: { pct: document.getElementById('pct-D'), bar: document.getElementById('bar-D'), pool: document.getElementById('pool-D'), card: document.getElementById('card-D'), colorClass: 'flash-purple', colorHex: 'var(--purple)' },
+      
+      E: { pct: document.getElementById('pct-E'), bar: document.getElementById('bar-E'), pool: document.getElementById('pool-E'), card: document.getElementById('card-E'), colorClass: 'flash-blue', colorHex: 'var(--primary)' },
+      F: { pct: document.getElementById('pct-F'), bar: document.getElementById('bar-F'), pool: document.getElementById('pool-F'), card: document.getElementById('card-F'), colorClass: 'flash-green', colorHex: 'var(--success)' },
+      G: { pct: document.getElementById('pct-G'), bar: document.getElementById('bar-G'), pool: document.getElementById('pool-G'), card: document.getElementById('card-G'), colorClass: 'flash-warning', colorHex: 'var(--warning)' }
+    };
+
+    // Cambiar entre Caso 1 y Caso 2
+    function changeCase() {
+      if(isRunning) return; // Evitar cambios mientras simula
+      
+      currentCase = parseInt(document.getElementById('case-selector').value);
+      
+      // Actualizar vista
+      document.getElementById('cards-case1').classList.toggle('active', currentCase === 1);
+      document.getElementById('cards-case2').classList.toggle('active', currentCase === 2);
+      
+      // Actualizar colores y mensajes
+      if(currentCase === 1) {
+        ui.bannerInfo.innerHTML = "ℹ️ <strong>MODO ACTUAL:</strong> Las cifras SÍ se pueden repetir. El Espacio Muestral (Ω) es de 25 contraseñas posibles.";
+        ui.panel.style.borderLeftColor = "var(--primary)";
+      } else {
+        ui.bannerInfo.innerHTML = "⚠️ <strong>MODO ACTUAL:</strong> Las cifras NO se pueden repetir. El Espacio Muestral (Ω) es de 20 contraseñas posibles.";
+        ui.panel.style.borderLeftColor = "var(--success)";
+      }
+
+      resetStats();
+    }
+
+    // Agregar miniaturas (historial)
+    function addMiniFicha(pool, number, bgColor) {
+      const el = document.createElement('div');
+      el.className = 'mini-ficha';
+      el.style.backgroundColor = bgColor;
+      el.textContent = number;
+      pool.appendChild(el);
+      
+      // Limitar cantidad visual en pantalla a las últimas 25 para no desbordar
+      if(pool.children.length > 25) pool.removeChild(pool.firstChild);
+    }
+
+    // Efecto visual tipo Flash en la tarjeta cuando el suceso ocurre
+    function highlightCard(evKey, delay) {
+      const el = ui[evKey];
+      el.card.classList.add(el.colorClass);
+      
+      // Quitar el brillo antes de la próxima simulación
+      setTimeout(() => {
+        el.card.classList.remove(el.colorClass);
+      }, delay * 0.8);
+    }
+
+    // Refrescar porcentajes y barras
+    function updateUI() {
+      ui.total.textContent = stats.total;
+      if(stats.total === 0) return;
+
+      const events = currentCase === 1 ? ['A', 'B', 'C', 'D'] : ['E', 'F', 'G'];
+      
+      events.forEach(ev => {
+        const p = (stats[ev] / stats.total) * 100;
+        ui[ev].pct.textContent = p.toFixed(1) + '%';
+        ui[ev].bar.style.width = p + '%';
+      });
+    }
+
+    // Generador de distribución uniforme del 1 al 5
+    function getRandomDigit() {
+      return Math.floor(Math.random() * 5) + 1; 
+    }
+
+    // Algoritmo matemático para generar la contraseña
+    function generatePassword() {
+      let d1 = getRandomDigit();
+      let d2 = getRandomDigit();
+
+      if (currentCase === 2) {
+        // Garantizar que no se repitan los números en el Caso 2
+        while (d1 === d2) {
+          d2 = getRandomDigit();
+        }
+      }
+      return { d1, d2, num: d1 * 10 + d2 };
+    }
+
+    // Función principal de extracción de una contraseña
+    function extractToken(animate = true, animDelay = 500) {
+      const pwd = generatePassword();
+      stats.total++;
+
+      // Animación de los números centrales
+      if(animate) {
+        ui.d1.textContent = pwd.d1; 
+        ui.d2.textContent = pwd.d2; 
+        ui.d1.style.color = '#1e293b'; ui.d1.style.borderColor = '#94a3b8';
+        ui.d2.style.color = '#1e293b'; ui.d2.style.borderColor = '#94a3b8';
+        
+        // Reiniciar animaciones CSS
+        ui.d1.classList.remove('anim-pop'); ui.d2.classList.remove('anim-pop');
+        void ui.d1.offsetWidth; void ui.d2.offsetWidth; 
+        ui.d1.classList.add('anim-pop'); ui.d2.classList.add('anim-pop');
+      }
+
+      // Evaluador de Reglas de Probabilidad
+      if (currentCase === 1) {
+        if (pwd.d1 === 3) { 
+          stats.A++; 
+          if(animate) { highlightCard('A', animDelay); addMiniFicha(ui.A.pool, pwd.num, ui.A.colorHex); }
+        }
+        if (pwd.d1 === pwd.d2) { 
+          stats.B++; 
+          if(animate) { highlightCard('B', animDelay); addMiniFicha(ui.B.pool, pwd.num, ui.B.colorHex); }
+        }
+        if (pwd.d1 + pwd.d2 === 6) { 
+          stats.C++; 
+          if(animate) { highlightCard('C', animDelay); addMiniFicha(ui.C.pool, pwd.num, ui.C.colorHex); }
+        }
+        if (pwd.d1 === 5 || pwd.d2 === 5) { 
+          stats.D++; 
+          if(animate) { highlightCard('D', animDelay); addMiniFicha(ui.D.pool, pwd.num, ui.D.colorHex); }
+        }
+      } else { // Caso 2
+        if (pwd.d2 % 2 === 0) { 
+          stats.E++; 
+          if(animate) { highlightCard('E', animDelay); addMiniFicha(ui.E.pool, pwd.num, ui.E.colorHex); }
+        }
+        if (pwd.num > 31) { 
+          stats.F++; 
+          if(animate) { highlightCard('F', animDelay); addMiniFicha(ui.F.pool, pwd.num, ui.F.colorHex); }
+        }
+        if (pwd.d1 % 2 !== 0 && pwd.d2 % 2 !== 0) { 
+          stats.G++; 
+          if(animate) { highlightCard('G', animDelay); addMiniFicha(ui.G.pool, pwd.num, ui.G.colorHex); }
+        }
+      }
+    }
+
+    // Botón de Ejecución
+    document.getElementById('btn-run').addEventListener('click', () => {
+      const amount = parseInt(document.getElementById('amount').value);
+      ui.btnRun.disabled = true;
+      document.getElementById('case-selector').disabled = true;
+      ui.btnRun.textContent = "⚙️ Simulando...";
+      ui.stageText.textContent = "Generando...";
+      isRunning = true;
+
+      // Velocidades perceptibles ajustadas para ser más didácticas
+      // 10 sims = 3.5 segundos, 50 sims = 7.5 segundos, 100 sims = 10 segundos
+      let speed;
+      if(amount === 1) speed = 800;
+      else if(amount === 10) speed = 350;
+      else if(amount === 50) speed = 150;
+      else if(amount === 100) speed = 100;
+      else speed = 0; // Para 1000
+
+      // Ejecución instantánea masiva (Ley Grandes Números)
+      if (amount === 1000) {
+        setTimeout(() => { // Pequeño delay para que la UI marque "Simulando"
+          for(let i=0; i<1000; i++){ extractToken(false); }
+          
+          // Mostrar el último generado en pantalla
+          const last = generatePassword();
+          ui.d1.textContent = last.d1; ui.d2.textContent = last.d2;
+          ui.d1.style.color = '#1e293b'; ui.d1.style.borderColor = '#94a3b8';
+          ui.d2.style.color = '#1e293b'; ui.d2.style.borderColor = '#94a3b8';
+          
+          finishSimulation();
+        }, 100);
+        return;
+      }
+
+      // Ejecución paulatina (Animada)
+      let count = 0;
+      const interval = setInterval(() => {
+        extractToken(true, speed);
+        updateUI();
+        count++;
+        
+        if (count >= amount) {
+          clearInterval(interval);
+          finishSimulation();
+        }
+      }, speed);
+    });
+
+    function finishSimulation() {
+      updateUI();
+      ui.btnRun.disabled = false;
+      document.getElementById('case-selector').disabled = false;
+      ui.btnRun.textContent = "▶ Iniciar Simulador";
+      ui.stageText.textContent = "Contraseña Generada";
+      isRunning = false;
+    }
+
+    // Botón Reset
+    function resetStats() {
+      if(isRunning) return;
+      stats = { total: 0, A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, G: 0 };
+      
+      ui.d1.textContent = '?'; ui.d1.style.color = '#cbd5e1'; ui.d1.style.borderColor = '#e2e8f0';
+      ui.d2.textContent = '?'; ui.d2.style.color = '#cbd5e1'; ui.d2.style.borderColor = '#e2e8f0';
+
+      ['A','B','C','D','E','F','G'].forEach(k => {
+        ui[k].pct.textContent = '0%';
+        ui[k].bar.style.width = '0%';
+        ui[k].pool.innerHTML = '';
+        ui[k].card.classList.remove(ui[k].colorClass);
+      });
+      
+      ui.total.textContent = '0';
+    }
+
+    document.getElementById('btn-reset').addEventListener('click', resetStats);
+
+  </script>
+</body>
+</html>
